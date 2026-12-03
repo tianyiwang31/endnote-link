@@ -1,6 +1,6 @@
 # Endnote link
 
-Import saved PDF highlights from a local EndNote library into Obsidian. Each note contains **Authors, Journal, Date, DOI**, highlighted passages, and a **我的笔记** (“My notes”) section for your writing. Synchronization preserves everything from that heading onward. Filenames use article titles, without internal record numbers.
+Import saved PDF highlights from a local EndNote library into Obsidian. Each note contains **Authors, Journal, Date, DOI**, highlighted passages, and a **My notes** (“My notes”) section for your writing. Synchronization preserves everything from that heading onward. Filenames use article titles, without internal record numbers.
 
 **Pre-release: not yet listed in the Obsidian Community directory.** Desktop only. The initial interface is in Chinese. Tested with macOS and EndNote 20; other EndNote versions and operating systems remain unverified. It reads EndNote's local SQLite storage, an undocumented format that may change. EndNote Online and mobile vaults are unsupported.
 
@@ -21,7 +21,7 @@ The plugin **does not download, install, or update these tools**. The third-part
 2. Set Python and extractor paths and a note folder inside the vault. Run **检查连接** (Check connection).
 3. Highlight text in EndNote's PDF reader and **save the PDF**.
 4. Use the highlighter ribbon or the command to choose a reference. Use **同步全部已标注 PDF 和已有笔记** to synchronize all highlighted PDFs and tracked notes.
-5. Write below **我的笔记** in Obsidian. Keep exactly one such level-two heading. Text above it is generated and replaced on sync. Additional custom properties are preserved.
+5. Write below **My notes** in Obsidian. Keep exactly one such level-two heading. Text above it is generated and replaced on sync. Additional custom properties are preserved.
 6. Optionally enable synchronization on startup or when returning to Obsidian; both are off initially.
 
 A PDF error preserves the original note. Missing PDFs are not downloaded. Scanned text without selectable text, drawings, and image annotations are not converted. Sticky-note comments alone are not displayed; this minimal format displays extracted highlighted text. Optional PDF copies are off initially.
@@ -48,4 +48,4 @@ MIT for this repository's code. The separately installed PDF extractor is not co
 
 ## 中文
 
-笔记保留文献信息、高亮段落和“我的笔记”；你手动写在“我的笔记”下面的内容会保留。先自行安装 Python 3.9+ 与 pdfannots2json，再配置文献库和工具路径。请先在 EndNote 保存 PDF。插件仅在本地读取，不修改文献库，不联网；自动同步默认关闭。当前公开版尚未进入社区目录。
+笔记保留文献信息、高亮段落和“My notes”；你手动写在“My notes”下面的内容会保留。先自行安装 Python 3.9+ 与 pdfannots2json，再配置文献库和工具路径。请先在 EndNote 保存 PDF。插件仅在本地读取，不修改文献库，不联网；自动同步默认关闭。当前公开版尚未进入社区目录。
