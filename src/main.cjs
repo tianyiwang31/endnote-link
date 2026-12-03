@@ -155,7 +155,7 @@ class BridgeSettings extends PluginSettingTab{
  constructor(app,plugin){super(app,plugin);this.plugin=plugin;}
  display(){
   const p=this.plugin;this.containerEl.empty();
-  this.containerEl.createEl('p',{text:'正文只显示高亮段落，末尾“我的笔记”供你在 Obsidian 手动输入；同步不会改动个人笔记。'});
+  this.containerEl.createEl('p',{text:'正文只显示高亮段落，末尾“My notes”供你在 Obsidian 手动输入；同步不会改动个人笔记。'});
   const field=(name,key,desc)=>new Setting(this.containerEl).setName(name).setDesc(desc).addText(t=>t.setValue(p.settings[key]).onChange(async value=>{p.settings[key]=value.trim();await p.saveState();}));
   field('EndNote 文献库','libraryPath','选择日常使用的 .enl 文献库完整路径。');
   new Setting(this.containerEl).setName('选择文献库文件').addButton(b=>b.setButtonText('选择 .enl').onClick(async()=>{

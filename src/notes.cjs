@@ -31,8 +31,8 @@ function properties(r,text=''){
 }
 function bodyOf(text){if(!text.startsWith('---\n'))return text;const end=text.indexOf('\n---',4);return end>=0?text.slice(end+4).replace(/^\n+/,''):text;}
 function hasProperties(text){if(!text.startsWith('---\n'))return false;const end=text.indexOf('\n---',4);if(end<0)return false;const fm=text.slice(0,end);return ['Authors','Journal','Date','DOI'].every(k=>new RegExp('^'+k+':','m').test(fm));}
-function newNote(r){return properties(r)+(highlights(r)?highlights(r)+'\n\n':'')+'## 我的笔记\n\n';}
-function isMinimal(text){const body=bodyOf(text);return !body.includes('endnote-bridge:')&&(body.match(/^## 我的笔记[ \t]*$/gm)||[]).length===1;}
+function newNote(r){return properties(r)+(highlights(r)?highlights(r)+'\n\n':'')+'## My notes\n\n';}
+function isMinimal(text){const body=bodyOf(text);return !body.includes('endnote-bridge:')&&(body.match(/^## (?:My notes|我的笔记)[ \t]*$/gm)||[]).length===1;}
 function replaceManaged(text,start,end,value){
  const i=text.indexOf(start),j=text.indexOf(end);
  if(i<0||j<i||text.indexOf(start,i+start.length)!==-1||text.indexOf(end,j+end.length)!==-1)throw new Error('笔记自动区块标记缺失或重复；已保留原文，请先检查笔记。');
@@ -53,12 +53,12 @@ function updateNote(text,r){
  if(id&&id.format!==2){const personal=legacyPersonal(text);return newNote(r)+(personal?personal+'\n':'');}
  if(id&&id.format===2){
   const end=text.indexOf(END);if(end<0)throw new Error('原高亮标记缺失，已保留原文。');
-  const tail=text.slice(end+END.length);const heading=tail.search(/^## 我的笔记[ \t]*$/m);
+  const tail=text.slice(end+END.length);const heading=tail.search(/^## (?:My notes|我的笔记)[ \t]*$/m);
   if(heading<0)throw new Error('个人笔记标题缺失，已保留原文。');
-  return properties(r)+(highlights(r)?highlights(r)+'\n\n':'')+tail.slice(heading);
+  return properties(r)+(highlights(r)?highlights(r)+'\n\n':'')+tail.slice(heading).replace(/^## 我的笔记[ \t]*$/m,'## My notes');
  }
  if(!isMinimal(text))throw new Error('“我的笔记”标题缺失或重复，已保留原文。');
- const index=text.search(/^## 我的笔记[ \t]*$/m);
- return properties(r,text)+(highlights(r)?highlights(r)+'\n\n':'')+text.slice(index);
+ const index=text.search(/^## (?:My notes|我的笔记)[ \t]*$/m);
+ return properties(r,text)+(highlights(r)?highlights(r)+'\n\n':'')+text.slice(index).replace(/^## 我的笔记[ \t]*$/m,'## My notes');
 }
 module.exports={newNote,updateNote,safeName,highlights,START,END,readIdentity,legacyPersonal,isMinimal,hasProperties};
