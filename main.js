@@ -6,18 +6,16 @@ const core=(()=>{const module={exports:{}};
 'use strict';
 const START='<!-- endnote-bridge:highlights:start -->';
 const END='<!-- endnote-bridge:highlights:end -->';
-const ID_PREFIX='<!-- endnote-bridge:identity ';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function safeName(s){
- let result=String(s).replace(/[\\/:*?"<>|#\[\]\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'').trim().replace(/[. ]+$/,'');
+ let result=Array.from(String(s)).filter(c=>c.charCodeAt(0)>31).join('').replace(/[\\/:*?"<>|#[\]]/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'').trim().replace(/[. ]+$/,'');
  while(Buffer.byteLength(result,'utf8')>180)result=Array.from(result).slice(0,-1).join('');
  return result||'Untitled';
 }
 function color(a){const palette={gray:'#B2B2B2A6',grey:'#B2B2B2A6',yellow:'#FFF965A6',green:'#A5F742A6',blue:'#2EA8E5A6',purple:'#A28AE5A6',red:'#FF5582A6',orange:'#FFB86CA6',pink:'#FFB8EBA6'};return palette[String(a.colorCategory||'').toLowerCase()]||(/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color+'A6':palette.yellow);}
-function identity(r){return ID_PREFIX+JSON.stringify({id:r.bridgeId,record:r.id,revision:r.revision,format:2}).replace(/-->/g,'\\u002d\\u002d>')+' -->';}
 function readIdentity(text){
  const m=text.match(/^<!-- endnote-bridge:identity (\{[^\n]+\}) -->$/m);
- if(m){try{const d=JSON.parse(m[1]);if(d.id&&Number(d.record)>0)return {id:d.id,record:Number(d.record),revision:d.revision,format:d.format};}catch{}}
+ if(m){try{const d=JSON.parse(m[1]);if(d.id&&Number(d.record)>0)return {id:d.id,record:Number(d.record),revision:d.revision,format:d.format};}catch{/* A malformed legacy identity is ignored. */}}
  if(text.startsWith('---\n')){
   const end=text.indexOf('\n---',4);if(end<0)return null;
   const fm=text.slice(0,end),get=k=>{const m=fm.match(new RegExp('^'+k+':\\s*(.+)$','m'));if(!m)return null;try{return JSON.parse(m[1]);}catch{return m[1].trim();}};
@@ -83,7 +81,7 @@ module.exports=class EndNoteHighlights extends Plugin{
  async onload(){
   if(!(this.app.vault.adapter instanceof FileSystemAdapter))throw new Error('Endnote link requires a local desktop vault.');
   const saved=await this.loadData()||{};this.settings=Object.assign({},DEFAULTS,saved.settings||{});this.notePaths=saved.notePaths||{};this.noteRevisions=saved.noteRevisions||{};this.busy=false;this.lastScan=0;
-  const vaultRoot=this.app.vault.adapter.getBasePath();this.pluginDir=path.join(vaultRoot,this.manifest.dir||('.obsidian/plugins/'+this.manifest.id));
+  const vaultRoot=this.app.vault.adapter.getBasePath();this.pluginDir=path.join(vaultRoot,this.manifest.dir||(this.app.vault.configDir+'/plugins/'+this.manifest.id));
 
   this.addCommand({id:'import-reference',name:'选择 EndNote 文献并生成/更新笔记',callback:()=>this.chooseReference()});
   this.addCommand({id:'update-current-note',name:'更新当前文献的 Highlights',callback:()=>this.updateCurrent()});
@@ -99,13 +97,13 @@ module.exports=class EndNoteHighlights extends Plugin{
   this.app.workspace.onLayoutReady(async()=>{
    await this.rebuildIndex();
    await this.migrateNoteNames();
-   if(this.settings.autoStartup)this.startTimer=setTimeout(()=>this.syncAll(true),2500);
+   if(this.settings.autoStartup)this.startTimer=window.setTimeout(()=>this.syncAll(true),2500);
    this.registerDomEvent(window,'focus',()=>{
-    if(this.settings.autoFocus&&Date.now()-this.lastScan>20000){clearTimeout(this.focusTimer);this.focusTimer=setTimeout(()=>this.syncAll(true),1500);}
+    if(this.settings.autoFocus&&Date.now()-this.lastScan>20000){window.clearTimeout(this.focusTimer);this.focusTimer=window.setTimeout(()=>this.syncAll(true),1500);}
    });
   });
  }
- onunload(){clearTimeout(this.startTimer);clearTimeout(this.focusTimer);if(this.activeChild)this.activeChild.kill();}
+ onunload(){window.clearTimeout(this.startTimer);window.clearTimeout(this.focusTimer);if(this.activeChild)this.activeChild.kill();}
  async saveState(){await this.saveData({settings:this.settings,notePaths:this.notePaths,noteRevisions:this.noteRevisions});}
  async rebuildIndex(){
  const files=this.app.vault.getMarkdownFiles();
@@ -130,8 +128,8 @@ module.exports=class EndNoteHighlights extends Plugin{
   const request={mode,library:this.settings.libraryPath,annotationTool:this.settings.annotationToolPath,cache:path.join(this.pluginDir,'pdf-cache.json'),...extra};
   return await new Promise((resolve,reject)=>{
    const child=spawn(this.settings.pythonPath,['-c',PYTHON_BRIDGE],{stdio:['pipe','pipe','pipe'],windowsHide:true});this.activeChild=child;let output='',error='',settled=false;
-   const finish=(err,data)=>{if(settled)return;settled=true;clearTimeout(timer);if(this.activeChild===child)this.activeChild=null;err?reject(err):resolve(data);};
-   const timer=setTimeout(()=>{child.kill();finish(new Error('同步超时，请先保存 EndNote PDF，再重新同步。'));},300000);
+   const finish=(err,data)=>{if(settled)return;settled=true;window.clearTimeout(timer);if(this.activeChild===child)this.activeChild=null;err?reject(err):resolve(data);};
+   const timer=window.setTimeout(()=>{child.kill();finish(new Error('同步超时，请先保存 EndNote PDF，再重新同步。'));},300000);
    child.stdout.on('data',x=>{output+=x;if(output.length>64*1024*1024){child.kill();finish(new Error('文献库返回数据过大。'));}});
    child.stderr.on('data',x=>{error=(error+x).slice(-4000);});child.on('error',e=>finish(new Error('无法启动本地读取工具：'+e.message)));
    child.on('close',code=>{try{const data=JSON.parse(output);if(code!==0||data.error)finish(new Error(data.error||error||'本地读取失败'));else finish(null,data);}catch{finish(new Error(error||'本地读取工具没有返回有效数据。'));}});
@@ -222,12 +220,12 @@ module.exports=class EndNoteHighlights extends Plugin{
 class BridgeSettings extends PluginSettingTab{
  constructor(app,plugin){super(app,plugin);this.plugin=plugin;}
  display(){
-  const p=this.plugin;this.containerEl.empty();this.containerEl.createEl('h2',{text:'Endnote link'});
+  const p=this.plugin;this.containerEl.empty();
   this.containerEl.createEl('p',{text:'正文只显示高亮段落，末尾“我的笔记”供你在 Obsidian 手动输入；同步不会改动个人笔记。'});
   const field=(name,key,desc)=>new Setting(this.containerEl).setName(name).setDesc(desc).addText(t=>t.setValue(p.settings[key]).onChange(async value=>{p.settings[key]=value.trim();await p.saveState();}));
   field('EndNote 文献库','libraryPath','选择日常使用的 .enl 文献库完整路径。');
   new Setting(this.containerEl).setName('选择文献库文件').addButton(b=>b.setButtonText('选择 .enl').onClick(async()=>{
-   const input=document.createElement('input');input.type='file';input.accept='.enl';input.onchange=async()=>{const f=input.files?.[0];if(!f)return;let selected=f.path;try{if(!selected)selected=require('electron').webUtils.getPathForFile(f);}catch{}if(selected){p.settings.libraryPath=selected;await p.saveState();this.display();}};input.click();
+   const input=activeDocument.createElement('input');input.type='file';input.accept='.enl';input.onchange=async()=>{const f=input.files?.[0];if(!f)return;let selected=f.path;try{if(!selected)selected=require('electron').webUtils.getPathForFile(f);}catch{/* Older Electron versions expose file.path instead. */}if(selected){p.settings.libraryPath=selected;await p.saveState();this.update();}};input.click();
   }));
   field('笔记文件夹','notesFolder','相对于当前 Obsidian 仓库；默认 EndNote。');
   const toggle=(name,key,desc)=>new Setting(this.containerEl).setName(name).setDesc(desc).addToggle(t=>t.setValue(p.settings[key]).onChange(async value=>{p.settings[key]=value;await p.saveState();}));
@@ -235,7 +233,7 @@ class BridgeSettings extends PluginSettingTab{
   toggle('返回 Obsidian 时同步','autoFocus','从 EndNote 切回 Obsidian 后自动检查更新。');
   toggle('为新标注文献自动建笔记','autoCreate','只为有文字高亮或评论的 PDF 自动建笔记，不批量生成空笔记。');
   toggle('保留 PDF 阅读副本','copyPDF','可选：在 _PDF 文件夹保留阅读副本；默认关闭，不影响高亮同步。');
-  this.containerEl.createEl('h3',{text:'本地工具'});
+  new Setting(this.containerEl).setName('本地工具').setHeading();
   field('Python 路径','pythonPath','使用系统 Python 3，仅需标准库，不访问网络。');
   field('PDF 批注工具路径','annotationToolPath','手动安装 pdfannots2json，然后填写可执行文件完整路径；也支持 PATH 中的命令。不会自动下载或安装。');
   new Setting(this.containerEl).setName('检查连接').addButton(b=>b.setButtonText('检查').onClick(()=>p.diagnostics()));

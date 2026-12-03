@@ -36,7 +36,7 @@ Keep the plugin's `data.json` when moving a vault: it maps references to notes. 
 
 ## Development
 
-Build: `python3 scripts/build.py` (no package manager required).
+Build: `python3 scripts/build.py` (no package manager required). For official lint checks, install development dependencies with `pnpm install`, then run `pnpm lint`.
 
 Test: `node --test tests/notes.test.cjs` and `python3 -m unittest discover -s tests -p 'test_*.py'`.
 
