@@ -1,0 +1,10 @@
+{
+  "id": "endnote-link",
+  "name": "Endnote link",
+  "version": "1.0.0",
+  "minAppVersion": "1.15.1",
+  "description": "Import saved EndNote PDF highlights into simple literature notes while preserving your personal notes.",
+  "author": "Tianyi Wang",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/tianyiwang31"
+}
