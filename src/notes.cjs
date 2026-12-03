@@ -1,18 +1,16 @@
 'use strict';
 const START='<!-- endnote-bridge:highlights:start -->';
 const END='<!-- endnote-bridge:highlights:end -->';
-const ID_PREFIX='<!-- endnote-bridge:identity ';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function safeName(s){
- let result=String(s).replace(/[\\/:*?"<>|#\[\]\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'').trim().replace(/[. ]+$/,'');
+ let result=Array.from(String(s)).filter(c=>c.charCodeAt(0)>31).join('').replace(/[\\/:*?"<>|#[\]]/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+/,'').trim().replace(/[. ]+$/,'');
  while(Buffer.byteLength(result,'utf8')>180)result=Array.from(result).slice(0,-1).join('');
  return result||'Untitled';
 }
 function color(a){const palette={gray:'#B2B2B2A6',grey:'#B2B2B2A6',yellow:'#FFF965A6',green:'#A5F742A6',blue:'#2EA8E5A6',purple:'#A28AE5A6',red:'#FF5582A6',orange:'#FFB86CA6',pink:'#FFB8EBA6'};return palette[String(a.colorCategory||'').toLowerCase()]||(/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color+'A6':palette.yellow);}
-function identity(r){return ID_PREFIX+JSON.stringify({id:r.bridgeId,record:r.id,revision:r.revision,format:2}).replace(/-->/g,'\\u002d\\u002d>')+' -->';}
 function readIdentity(text){
  const m=text.match(/^<!-- endnote-bridge:identity (\{[^\n]+\}) -->$/m);
- if(m){try{const d=JSON.parse(m[1]);if(d.id&&Number(d.record)>0)return {id:d.id,record:Number(d.record),revision:d.revision,format:d.format};}catch{}}
+ if(m){try{const d=JSON.parse(m[1]);if(d.id&&Number(d.record)>0)return {id:d.id,record:Number(d.record),revision:d.revision,format:d.format};}catch{/* A malformed legacy identity is ignored. */}}
  if(text.startsWith('---\n')){
   const end=text.indexOf('\n---',4);if(end<0)return null;
   const fm=text.slice(0,end),get=k=>{const m=fm.match(new RegExp('^'+k+':\\s*(.+)$','m'));if(!m)return null;try{return JSON.parse(m[1]);}catch{return m[1].trim();}};
